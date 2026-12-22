@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!Dockerfile
+!rag.py
+!store.py
+!app.py

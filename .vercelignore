@@ -1,0 +1,9 @@
+data/
+test_rag.py
+collect.py
+ingest.py
+schema.sql
+requirements-ingest.txt
+.env*
+.venv/
+__pycache__/
