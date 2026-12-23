@@ -1,13 +1,17 @@
+import logging
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import streamlit as st
 from dotenv import load_dotenv
+from openai import RateLimitError
 
 from accounts import authenticate, list_chats, load_chat, save_turn, username_key
 from rag import Answer, answer_question
 from store import retrieve
+
+logger = logging.getLogger(__name__)
 
 
 def select_chat(chat_id):
@@ -16,6 +20,17 @@ def select_chat(chat_id):
 
 def logout():
     st.session_state.clear()
+
+
+def show_sources(chunks, numbers):
+    st.caption("출처")
+    sources = (item for item in chunks if item.id in numbers)
+    for chunk in sorted(sources, key=lambda item: numbers[item.id]):
+        with st.expander(f"[{numbers[chunk.id]}] {chunk.title} · {chunk.locator}"):
+            st.text(chunk.publisher)
+            st.text(chunk.text)
+            if urlsplit(chunk.url).scheme in {"http", "https"}:
+                st.link_button("원본 자료", chunk.url)
 
 
 def show_turn(question, result, chunks, *, show_question=True):
@@ -28,6 +43,11 @@ def show_turn(question, result, chunks, *, show_question=True):
             st.info("자료에서 질문에 답할 근거를 확인하지 못했습니다.")
         elif result.status == "search_error":
             st.error("검색을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.")
+        elif result.status == "embedding_quota":
+            st.warning("OpenAI API 크레딧이 소진되어 의미 검색과 답변 작성을 진행할 수 없습니다.")
+            if chunks:
+                st.info("키워드 검색에서 찾은 관련 원문을 출처와 함께 표시합니다.")
+                show_sources(chunks, {chunk.id: number for number, chunk in enumerate(chunks, 1)})
         elif result.status == "error":
             st.error("답변 작성 또는 평가를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.")
         else:
@@ -40,14 +60,7 @@ def show_turn(question, result, chunks, *, show_question=True):
                     used.setdefault(chunk_id, len(used) + 1)
                     numbers.append(f"[{used[chunk_id]}]")
                 st.text(f"{sentence.text} {' '.join(numbers)}")
-            st.caption("출처")
-            sources = (item for item in chunks if item.id in used)
-            for chunk in sorted(sources, key=lambda item: used[item.id]):
-                with st.expander(f"[{used[chunk.id]}] {chunk.title} · {chunk.locator}"):
-                    st.text(chunk.publisher)
-                    st.text(chunk.text)
-                    if urlsplit(chunk.url).scheme in {"http", "https"}:
-                        st.link_button("원본 자료", chunk.url)
+            show_sources(chunks, used)
 
 
 load_dotenv(Path(__file__).with_name(".env"), encoding="utf-8-sig", interpolate=False)
@@ -175,7 +188,16 @@ if prompt and (question := prompt.strip()):
         with st.spinner("자료를 검색하고 답변의 근거를 확인하고 있습니다."):
             chunks = retrieve(question, threshold)
             result = answer_question(question, chunks)
-    except Exception:
+    except RateLimitError as exc:
+        result = Answer("search_error")
+        if exc.code in {"credit_balance_exhausted", "insufficient_quota"}:
+            result = Answer("embedding_quota")
+            try:
+                chunks = retrieve(question, threshold, keyword_only=True)
+            except Exception as fallback_error:
+                logger.warning("Keyword fallback failed (%s)", type(fallback_error).__name__)
+    except Exception as exc:
+        logger.warning("Chat retrieval failed (%s)", type(exc).__name__)
         result = Answer("search_error")
 
     try:

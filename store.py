@@ -82,15 +82,19 @@ def semantic_search(conn, vector):
     return [Chunk(*row) for row in rows]
 
 
-def retrieve(question, threshold):
+def retrieve(question, threshold, *, keyword_only=False):
     with connect("DATABASE_URL") as conn:
         # Read both rankings from the same corpus version even during a concurrent import.
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         conn.execute("SET LOCAL statement_timeout = '15s'")
         if not conn.execute("SELECT EXISTS (SELECT 1 FROM rag_chunks)").fetchone()[0]:
             return []
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            embedding = executor.submit(embed, [question])
+        if keyword_only:
             keyword = keyword_search(conn, question)
-            semantic = semantic_search(conn, embedding.result()[0])
+            semantic = []
+        else:
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                embedding = executor.submit(embed, [question])
+                keyword = keyword_search(conn, question)
+                semantic = semantic_search(conn, embedding.result()[0])
     return rerank(question, fuse(keyword, semantic), threshold)

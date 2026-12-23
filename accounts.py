@@ -91,6 +91,8 @@ def load_chat(user_id, chat_id):
 
 def save_turn(user_id, chat_id, question, result, chunks):
     used = {key for sentence in result.sentences for key in sentence.chunk_ids}
+    if result.status == "embedding_quota":
+        used = {chunk.id for chunk in chunks}
     answer = {**asdict(result), "sentences": [sentence.model_dump() for sentence in result.sentences]}
     with connect("DATABASE_URL") as db:
         if chat_id is None:
