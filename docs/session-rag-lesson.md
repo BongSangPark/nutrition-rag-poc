@@ -49,6 +49,20 @@
 - 로그인 세션은 현재 접속을 위한 상태입니다. 로그아웃하거나 세션이 끝나도 Neon에 저장한 대화는 다시 로그인하면 조회할 수 있습니다. 채팅 목록·조회·저장 모두 현재 사용자 ID로 범위를 제한합니다.
 - 일반 로그인은 아이디와 비밀번호로 진행합니다. 이번 실습 범위는 세션 로그인과 사용자별 기록 저장입니다.
 
+### Vercel Data Editor에서 저장된 행 따라가기
+
+1. `app_users.id`에서 로그인한 계정의 사용자 ID를 찾습니다. 아래 화면에는 계정 이름과 ID 열만 담았습니다.
+
+   ![실제 app_users 테이블에서 student_a의 ID는 1, student_b의 ID는 2](images/neon-app-users.png)
+
+2. `app_chats.user_id`에서 같은 값을 찾습니다. A의 대화만 보려면 `user_id = 1`인 행을 고릅니다. 왼쪽 `id`는 대화 자체의 ID입니다.
+
+   ![실제 app_chats 테이블에서 사용자 1과 2에 연결된 대화 제목](images/neon-app-chats.png)
+
+3. `app_chat_turns.chat_id`를 `app_chats.id`와 맞춰 질문과 답변을 읽습니다. 질문은 `question`에, 답변은 `answer`에 JSON으로 저장됩니다.
+
+   ![실제 app_chat_turns 테이블에서 chat_id에 연결된 질문과 JSON 답변](images/neon-app-chat-turns.png)
+
 ## 2. 로그인부터 답변과 출처까지
 
 아래 그림은 역할을 설명하기 위해 후보 순위 결정과 원문 조회를 분리해 그렸습니다. **현재 SQL은 유사도 순으로 청크 행을 고르면서 그 행의 원문과 출처도 함께 반환합니다.** 실제 앱에서는 이미 읽은 원문을 RRF와 BGE 단계에서 다시 활용합니다.
@@ -103,6 +117,12 @@ flowchart LR
 | 청크 원문 | Neon `rag_chunks.body` | 키워드 검색 결과를 읽을 때, 벡터 검색 후보의 원문을 가져올 때, BGE 평가와 답변 근거 구성 |
 | 청크 벡터 | Neon `rag_chunks.embedding` | 질문을 임베딩한 뒤, pgvector로 후보를 고를 때 |
 | 원본 링크와 위치 | `rag_sources.source_url`과 `rag_chunks.locator` | 답변의 출처를 표시할 때 |
+
+### Vercel Query에서 원문과 벡터를 함께 조회하기
+
+아래 화면은 메밀묵 청크를 ID로 조회한 실제 결과입니다. 같은 행에 `body` 원문과 `embedding` 벡터가 들어 있습니다. 쿼리는 화면에 맞게 두 값의 앞부분만 가져오고, `vector_dims(embedding)`으로 전체 차원 1,536을 확인합니다.
+
+![Vercel Query에서 메밀묵 청크 한 행의 원문 발췌, 벡터 일부, 전체 차원 1536을 조회한 결과](images/neon-rag-chunks-query.png)
 
 ## 4. 강의에서 보여줄 예시
 

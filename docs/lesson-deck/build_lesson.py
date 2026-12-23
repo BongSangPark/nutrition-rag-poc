@@ -87,7 +87,7 @@ def tally(ahead, behind):
 
 
 def build(output):
-    deck = Deck(title=TITLE, label="SESSION-RAG", chapters=CHAPTERS, storage_key="session-rag-v1")
+    deck = Deck(title=TITLE, label="SESSION-RAG", chapters=CHAPTERS, storage_key="session-rag-v2")
     deck.slide(
         "start", "표지", TITLE,
         f'<div class="big">{TITLE}</div><div class="mut sub">누가 묻고, 어디에 저장하며, 어떤 원문을 읽는가</div>',
@@ -130,6 +130,24 @@ def build(output):
         note="accounts.py의 WHERE user_id = %s를 보여줍니다. 로그아웃은 현재 접속 상태를 끝냅니다.",
     )
     deck.slide(
+        "session", "app_users", "app_users에서 사용자 ID를 찾습니다",
+        shot("neon-app-users.png", "Vercel Data Editor에서 student_a의 id는 1, student_b의 id는 2")
+        + line("실습에서 <code>student_a</code>의 사용자 ID는 1, <code>student_b</code>는 2입니다."),
+        note="실제 Neon 테이블에서 id와 username 열만 캡처했습니다. 비밀번호 해시는 화면 밖으로 잘랐습니다.",
+    )
+    deck.slide(
+        "session", "app_chats", "app_chats의 user_id가 대화 주인을 가리킵니다",
+        shot("neon-app-chats.png", "user_id 1과 2에 각각 실습 A와 B의 대화가 연결된 실제 화면")
+        + line("<code>user_id</code>가 <code>app_users.id</code>와 같은 행을 찾으면 그 계정의 대화 목록이 나옵니다."),
+        note="왼쪽 id는 대화의 ID입니다. 그 옆 user_id는 대화 주인의 ID입니다. 표의 두 예에서는 우연히 숫자가 같지만 역할이 다릅니다.",
+    )
+    deck.slide(
+        "session", "app_chat_turns", "app_chat_turns는 chat_id로 대화에 연결됩니다",
+        shot("neon-app-chat-turns.png", "chat_id가 1과 2인 행에 question과 JSON 형태의 answer가 저장된 화면")
+        + line("<code>chat_id</code>로 <code>app_chats.id</code>를 찾아갑니다. 한 행에 질문과 답변이 함께 들어 있습니다."),
+        note="answer는 JSONB로 저장됩니다. 화면에서는 칸 너비에 맞춰 값의 앞부분만 보입니다.",
+    )
+    deck.slide(
         "rag", "저장-구조", "한 행에 청크 원문과 벡터를 저장합니다",
         flow(
             deck.tile("공공데이터", "텍스트 추출과 OCR"),
@@ -138,6 +156,12 @@ def build(output):
             label="공공데이터에서 만든 청크 원문과 임베딩을 같은 행에 저장",
         ) + line("embedding은 OpenAI SDK로 만든 1,536차원 벡터입니다.")
         + line("개념도 (수치 아님)"),
+    )
+    deck.slide(
+        "rag", "rag_chunks", "메밀묵 청크 한 행에서 원문과 벡터를 봅니다",
+        shot("neon-rag-chunks-query.png", "Vercel Query에서 같은 청크 ID의 body, embedding 일부와 전체 차원 1536을 조회한 결과")
+        + line("<code>body</code>와 <code>embedding</code>은 같은 <code>id</code> 아래에 있습니다. 화면에는 두 값의 앞부분만 보입니다."),
+        note="dimensions 1536은 저장된 벡터의 전체 차원입니다. 이 장은 저장 형태를 보는 조회이며, 다음 장에서 질문 벡터로 후보를 고르는 과정을 다룹니다.",
     )
     deck.slide(
         "rag", "청크-후보", "벡터가 가까운 행을 후보로 고릅니다",
