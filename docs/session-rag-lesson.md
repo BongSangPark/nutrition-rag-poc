@@ -1,7 +1,5 @@
 # 오늘의 강의 · 로그인 세션에서 RAG 답변까지
 
-[발표용 HTML 교안 열기](https://devyeop.github.io/nutrition-rag-poc/)
-
 **로그인 세션은 현재 사용자를 식별하고, 대화 기록은 Neon에 남습니다. 벡터 검색은 어떤 청크를 읽을지 결정하고, 답변의 근거는 그 청크의 저장된 원문입니다.**
 
 ## 수업 순서
@@ -149,6 +147,50 @@ flowchart LR
 
 벡터를 텍스트로 되돌리는 과정을 거치지 않고 **청크 ID로 연결된 원문**을 사용합니다. 오늘은 각 질문을 독립적으로 검색합니다. “그럼 열량은?”처럼 앞선 내용을 가리키는 질문을 풀어 쓰는 기능은 후속 실습으로 남깁니다.
 
+### 실제 질문을 벡터로 검색하고 ID로 원문 가져오기
+
+프로젝트 루트에서 실행합니다. OpenAI SDK가 현재 질문을 1,536차원 벡터로 변환합니다. 스크립트는 Neon에서 후보 3개의 ID와 유사도를 출력하고, 1위 ID로 같은 테이블의 원문 `body`를 읽습니다.
+
+```bash
+python -m docs.run_vector_query "메밀묵 열량"
+```
+
+```mermaid
+flowchart LR
+    Q["실제 질문 · 메밀묵 열량"] --> E["OpenAI SDK · 질문 벡터"]
+    subgraph First["SQL 1 · 같은 테이블의 embedding으로 후보 찾기"]
+        S["rag_chunks.embedding과 코사인 거리 비교"] --> I["후보 ID · 90827732354002b28821f5ae"]
+    end
+    subgraph Second["SQL 2 · 같은 테이블의 id로 원문 행 찾기"]
+        B["WHERE id = 90827732354002b28821f5ae"] --> T["같은 행의 body · 메밀묵 원문"]
+    end
+    E --> S
+    I -->|"첫 쿼리가 반환한 ID를 사용"| B
+    classDef matching fill:#dbeafe,stroke:#2563eb,color:#172554
+    class I,B matching
+```
+
+```sql
+-- SQL 1 · 매개변수 $1은 OpenAI SDK가 만든 질문 벡터
+SELECT id, food_name, 1 - (embedding <=> $1::vector) AS cosine_similarity
+FROM public.rag_chunks
+ORDER BY embedding <=> $1::vector, id
+LIMIT 3;
+
+-- SQL 2 · 별도 호출의 $1은 앞 쿼리가 반환한 청크 ID
+SELECT id, body FROM public.rag_chunks WHERE id = $1;
+```
+
+두 쿼리 모두 `rag_chunks`를 읽습니다. 연결에 쓰는 `id`는 애플리케이션의 청크 기본키입니다. 그림의 ID는 아래에 나온 저장 벡터 실습의 예시입니다. 새 질문으로 실행하면 순위와 ID가 달라질 수 있습니다. 실제 앱에서는 유사도 순으로 고른 행의 `id`와 `body`를 한 SQL에서 함께 반환합니다.
+
+| `rag_chunks.id` · 2단계에서 행 선택 | `rag_chunks.embedding` · 1단계에서 비교 | `rag_chunks.body` · 2단계에서 원문 반환 |
+| --- | --- | --- |
+| **`90827732354002b28821f5ae`** | 메밀묵의 1,536차원 벡터 | 식품명 메밀묵 · 가식부 100 g당 에너지 54 kcal |
+
+아래 Vercel 캡처는 저장된 메밀묵 벡터로 실행한 재현입니다. 실행 당시 실습 OpenAI API 크레딧이 소진돼 새 질문 벡터는 생성되지 않았습니다. `hits`에서 후보 ID를 구하고 `c.id = h.id`로 같은 테이블의 원문을 붙이는 모습이 보입니다. 자기 자신과 비교한 메밀묵 행의 유사도는 `1.0000`입니다.
+
+![Vercel Query에서 저장된 메밀묵 벡터로 후보 ID를 뽑고 같은 테이블의 body를 조인한 결과](images/neon-vector-id-query.png)
+
 ## 5. GitHub에서 브랜치 비교하기
 
 브랜치는 **커밋을 가리키는 이름**입니다. `main`에서 새 브랜치를 만들면 두 이름이 같은 커밋을 가리킵니다. `lecture/session-rag`에서 커밋을 만들 때마다 그 이름이 새 커밋으로 이동합니다. 아래 화면에서는 `main`을 기준으로 강의 브랜치를 비교합니다.
@@ -212,13 +254,3 @@ gitGraph
 | 이후 두 브랜치가 모두 M을 가리킬 때 | 0 | 0 |
 
 **Squash and merge**를 쓰면 `main`에 새 커밋 S가 생깁니다. 위 예시에서는 A와 B가 여전히 실습 브랜치에만 있고 S가 `main`에만 있어 `ahead 2 / behind 1`이 됩니다. [GitHub 머지 방식](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github)
-
-## 발표용 HTML 다시 만들기
-
-저장소 루트에서 실행합니다. 첫 경로는 강사용 파일이며, 공개본은 `docs/lesson/index.html`에 생성됩니다. 강사용 파일 경로는 저장소 밖으로 지정합니다.
-
-```bash
-python -B docs/lesson-deck/build_lesson.py --output ../session-rag-instructor.html
-```
-
-`lecture/session-rag`에 공개본을 푸시하면 GitHub Actions가 `docs/lesson` 폴더를 GitHub Pages에 올립니다.

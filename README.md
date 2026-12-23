@@ -19,7 +19,7 @@ flowchart LR
     B --> A["근거 검수 · 답변과 출처"]
 ```
 
-[발표용 HTML 교안](https://devyeop.github.io/nutrition-rag-poc/) · [전체 Mermaid, 저장 위치, 강의 예시](docs/session-rag-lesson.md)
+[전체 Mermaid, 테이블 캡처, SQL 실습](docs/session-rag-lesson.md)
 
 
 ## 주요 흐름
