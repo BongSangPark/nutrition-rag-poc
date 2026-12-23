@@ -10,6 +10,7 @@
 | 2. 두 계정으로 실습 | A로 질문 → 로그아웃 → B로 로그인 → A로 다시 로그인 | 로그아웃했는데 A의 대화가 왜 다시 보일까요? |
 | 3. SQL 결과 확인 | [메밀묵 캡처](#4-강의에서-보여줄-예시)의 위·아래 표에서 같은 ID 찾기 | 위쪽에서 얻은 ID로 아래쪽에서 어떤 값을 읽었나요? |
 | 4. 앱 코드와 연결 | `accounts.py`의 소유자 조건과 `store.py`의 `ORDER BY`·`SELECT` | 사용자 ID와 청크 ID는 각각 무엇을 고르는 데 쓰이나요? |
+| 5. GitHub에서 비교 | [브랜치 트리](#5-github에서-브랜치-비교하기)와 GitHub의 비교 안내 | `ahead 4`에서 4는 무엇을 센 걸까요? |
 
 ## 수강생 실습
 
@@ -118,4 +119,28 @@ flowchart LR
 ```
 
 벡터를 텍스트로 되돌리는 과정을 거치지 않고 **청크 ID로 연결된 원문**을 사용합니다. 오늘은 각 질문을 독립적으로 검색합니다. “그럼 열량은?”처럼 앞선 내용을 가리키는 질문을 풀어 쓰는 기능은 후속 실습으로 남깁니다.
+
+## 5. GitHub에서 브랜치 비교하기
+
+브랜치는 **커밋을 가리키는 이름**입니다. `main`에서 새 브랜치를 만들면 두 이름이 같은 커밋을 가리킵니다. `lecture/session-rag`에서 커밋을 만들 때마다 그 이름이 새 커밋으로 이동합니다. 아래 화면에서는 `main`을 기준으로 강의 브랜치를 비교합니다.
+
+![GitHub에서 강의 브랜치가 main보다 4개 커밋 앞서 있다고 표시한 화면](images/github-ahead-four.png)
+
+![커밋 트리 두 가지. 실제 캡처는 ahead 4와 behind 0이며 가상 예시는 ahead 2와 behind 1이다](images/git-branch-ahead-behind.png)
+
+| 화면에 보이는 말 | `lecture/session-rag` 입장에서 세는 것 |
+| --- | --- |
+| `ahead` | 강의 브랜치 이력에 있고 `main` 이력에는 없는 커밋 수 |
+| `behind` | `main` 이력에 있고 강의 브랜치 이력에는 없는 커밋 수 |
+
+캡처 당시 `ahead 4 / behind 0`은 강의 브랜치에만 커밋 4개가 있었다는 뜻입니다. 두 브랜치가 각자 커밋을 쌓으면 그림 아래처럼 두 숫자가 함께 나옵니다. 기준과 비교 대상을 바꾸면 두 숫자의 의미도 바뀝니다.
+
+터미널에서 같은 기준으로 확인합니다. 출력은 왼쪽부터 `behind`, `ahead`입니다. 강의 문서를 추가로 커밋하면 현재 값은 캡처의 숫자보다 커질 수 있습니다.
+
+```bash
+git fetch origin
+git rev-list --left-right --count origin/main...origin/lecture/session-rag
+```
+
+GitHub의 **Compare & pull request**를 누르면 두 브랜치의 변경을 검토하고, 원하면 강의 브랜치를 `main`에 합쳐 달라고 요청할 수 있습니다. [GitHub 브랜치 비교](https://docs.github.com/en/pull-requests/how-tos/commit-changes/comparing-commits) · [Git 커밋 집계](https://git-scm.com/docs/git-rev-list)
 \n
