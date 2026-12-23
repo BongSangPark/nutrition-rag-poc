@@ -96,9 +96,9 @@ def build(output):
     deck.slide(
         "start", "흐름", "로그인부터 답변과 저장까지",
         flow(
-            deck.tile("로그인", "세션에 사용자 ID 저장"),
-            deck.tile("질문", "키워드·벡터로 청크 검색"),
-            deck.tile("답변", "원문을 바탕으로 작성·검수"),
+            deck.tile("로그인", "세션의 사용자 ID로 대화 목록 열기"),
+            deck.tile("질문", "키워드·벡터로 후보 청크 찾기"),
+            deck.tile("답변", "후보의 원문을 읽고 작성·검수"),
             deck.tile("저장", "Neon에 사용자별로 기록", highlight=True),
             label="세션 로그인, 검색, 답변, 사용자별 저장 순서",
         ) + line("개념도 (수치 아님)"),
@@ -136,7 +136,7 @@ def build(output):
         note="실제 Neon 테이블에서 id와 username 열만 캡처했습니다. 비밀번호 해시는 화면 밖으로 잘랐습니다.",
     )
     deck.slide(
-        "session", "app_chats", "app_chats의 user_id가 대화 주인을 가리킵니다",
+        "session", "app_chats", "채팅방 목록을 불러오는 app_chats",
         shot("neon-app-chats.png", "user_id 1과 2에 각각 실습 A와 B의 대화가 연결된 실제 화면")
         + line("<code>user_id</code>가 <code>app_users.id</code>와 같은 행을 찾으면 그 계정의 대화 목록이 나옵니다."),
         note="왼쪽 id는 대화의 ID입니다. 그 옆 user_id는 대화 주인의 ID입니다. 표의 두 예에서는 우연히 숫자가 같지만 역할이 다릅니다.",
@@ -158,19 +158,22 @@ def build(output):
         + line("개념도 (수치 아님)"),
     )
     deck.slide(
-        "rag", "rag_chunks", "메밀묵 청크 한 행에서 원문과 벡터를 봅니다",
+        "rag", "rag_chunks", "검색 벡터와 원문을 저장하는 rag_chunks",
         shot("neon-rag-chunks-query.png", "Vercel Query에서 같은 청크 ID의 body, embedding 일부와 전체 차원 1536을 조회한 결과")
-        + line("<code>body</code>와 <code>embedding</code>은 같은 <code>id</code> 아래에 있습니다. 화면에는 두 값의 앞부분만 보입니다."),
+        + line("<code>embedding</code>으로 후보를 고르고, 같은 행의 <code>body</code>에서 원문을 읽습니다.")
+        + line("캡처는 메밀묵 한 행에서 두 값의 앞부분을 보여줍니다."),
         note="dimensions 1536은 저장된 벡터의 전체 차원입니다. 이 장은 저장 형태를 보는 조회이며, 다음 장에서 질문 벡터로 후보를 고르는 과정을 다룹니다.",
     )
     deck.slide(
-        "rag", "청크-후보", "벡터가 가까운 행을 후보로 고릅니다",
+        "rag", "청크-후보", "질문 벡터에서 청크 원문까지",
         flow(
-            deck.tile("질문", "메밀묵의 단백질은 얼마야?"),
-            deck.tile("pgvector", "질문 벡터와 청크 벡터 비교"),
-            deck.tile("후보 청크 ID", "같은 행의 body와 출처 읽기", highlight=True),
-            label="질문 벡터와 가까운 청크를 찾아 해당 ID의 원문을 읽는 과정",
-        ) + line("개념도 (수치 아님)"),
+            deck.tile("질문을 벡터로", "메밀묵의 단백질은 얼마야?"),
+            deck.tile("유사도 비교", "rag_chunks.embedding"),
+            deck.tile("후보 청크 선택", "가까운 행의 id"),
+            deck.tile("원문 읽기", "같은 행의 body", highlight=True),
+            label="질문을 벡터로 바꿔 유사한 청크 ID를 고르고 같은 행의 원문을 읽습니다.",
+        ) + line("실제 앱의 SQL은 유사도 순으로 행을 고르면서 같은 행의 원문과 출처를 함께 읽습니다.")
+        + line("개념도 (수치 아님)"),
     )
     deck.slide(
         "rag", "neon-조회", "위쪽 1위 ID를 아래쪽에서 찾아보세요",

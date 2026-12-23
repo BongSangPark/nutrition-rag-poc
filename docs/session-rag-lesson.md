@@ -124,6 +124,12 @@ flowchart LR
 
 ![Vercel Query에서 메밀묵 청크 한 행의 원문 발췌, 벡터 일부, 전체 차원 1536을 조회한 결과](images/neon-rag-chunks-query.png)
 
+| 화면에서 하는 일 | 사용하는 테이블과 열 |
+| --- | --- |
+| 로그인한 사람의 채팅방 목록 불러오기 | `app_chats.user_id`로 현재 사용자 ID의 대화만 선택 |
+| 질문과 가까운 청크 찾기 | 질문 벡터와 `rag_chunks.embedding`을 비교해 후보 행의 `id` 선택 |
+| 선택한 청크의 원문 읽기 | 같은 `rag_chunks` 행의 `body`를 읽어 관련도 재평가와 답변의 근거로 사용 |
+
 ## 4. 강의에서 보여줄 예시
 
 ![Neon에서 벡터 유사도 검색 후 선택한 ID로 원문을 조회한 결과](images/neon-chunk-lookup.png)
