@@ -116,53 +116,6 @@ flowchart LR
 | 청크 벡터 | Neon `rag_chunks.embedding` | 질문을 임베딩한 뒤, pgvector로 후보를 고를 때 |
 | 원본 링크와 위치 | `rag_sources.source_url`과 `rag_chunks.locator` | 답변의 출처를 표시할 때 |
 
-### 주요 테이블 ERD
-
-수업에서 다루는 다섯 테이블입니다. 위쪽 세 개(`app_*`)는 누가 어떤 대화를 했는지 저장하고, 아래 두 개(`rag_*`)는 답변의 근거가 되는 자료를 저장합니다. 컬럼은 [`schema.sql`](../schema.sql)에서 주요한 것만 골랐습니다.
-
-```mermaid
-erDiagram
-    app_users ||--o{ app_chats : "user_id"
-    app_chats ||--o{ app_chat_turns : "chat_id"
-    rag_sources ||--o{ rag_chunks : "filename"
-    rag_chunks }o..o{ app_chat_turns : "sources에 복사 (FK 없음)"
-
-    app_users {
-        bigint id PK
-        text username UK
-        text password_hash "비밀번호 원문은 저장하지 않음"
-    }
-    app_chats {
-        bigint id PK
-        bigint user_id FK "대화의 주인"
-        text title
-        timestamptz updated_at
-    }
-    app_chat_turns {
-        bigint id PK
-        bigint chat_id FK
-        text question
-        jsonb answer
-        jsonb sources "답변에 쓴 청크의 사본"
-    }
-    rag_sources {
-        text filename PK
-        text title
-        text publisher
-        text source_url
-    }
-    rag_chunks {
-        text id PK "청크 ID"
-        text filename FK
-        text locator "원본 안의 위치"
-        text body "원문"
-        vector embedding "1536차원"
-    }
-```
-
-- 대화 목록을 열 때는 `app_chats.user_id`로 로그인한 사용자의 것만 고릅니다.
-- 점선은 외래키가 아닙니다. 답변할 때 쓴 청크를 `app_chat_turns.sources`에 JSON으로 복사해 두므로, 자료를 다시 적재해도 지난 대화의 출처는 그대로 남습니다.
-
 ### Vercel Query에서 원문과 벡터를 함께 조회하기
 
 아래 화면은 메밀묵 청크를 ID로 조회한 실제 결과입니다. 같은 행에 `body` 원문과 `embedding` 벡터가 들어 있습니다. 쿼리는 화면에 맞게 두 값의 앞부분만 가져오고, `vector_dims(embedding)`으로 전체 차원 1,536을 확인합니다.
