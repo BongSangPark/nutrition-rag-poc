@@ -1,5 +1,7 @@
 # 오늘의 강의 · 로그인 세션에서 RAG 답변까지
 
+[발표용 HTML 교안 열기](https://devyeop.github.io/nutrition-rag-poc/)
+
 **로그인 세션은 현재 사용자를 식별하고, 대화 기록은 Neon에 남습니다. 벡터 검색은 어떤 청크를 읽을지 결정하고, 답변의 근거는 그 청크의 저장된 원문입니다.**
 
 ## 수업 순서
@@ -11,6 +13,7 @@
 | 3. SQL 결과 확인 | [메밀묵 캡처](#4-강의에서-보여줄-예시)의 위·아래 표에서 같은 ID 찾기 | 위쪽에서 얻은 ID로 아래쪽에서 어떤 값을 읽었나요? |
 | 4. 앱 코드와 연결 | `accounts.py`의 소유자 조건과 `store.py`의 `ORDER BY`·`SELECT` | 사용자 ID와 청크 ID는 각각 무엇을 고르는 데 쓰이나요? |
 | 5. GitHub에서 비교 | [브랜치 트리](#5-github에서-브랜치-비교하기)와 GitHub의 비교 안내 | `ahead 4`에서 4는 무엇을 센 걸까요? |
+| 6. PR과 머지 | [PR 전후 커밋 트리](#6-pr을-열고-머지하면) | 머지한 뒤에도 실습 브랜치가 왜 1개 뒤처질까요? |
 
 ## 수강생 실습
 
@@ -143,4 +146,53 @@ git rev-list --left-right --count origin/main...origin/lecture/session-rag
 ```
 
 GitHub의 **Compare & pull request**를 누르면 두 브랜치의 변경을 검토하고, 원하면 강의 브랜치를 `main`에 합쳐 달라고 요청할 수 있습니다. [GitHub 브랜치 비교](https://docs.github.com/en/pull-requests/how-tos/commit-changes/comparing-commits) · [Git 커밋 집계](https://git-scm.com/docs/git-rev-list)
-\n
+## 6. PR을 열고 머지하면
+
+기준은 `main`, 비교 대상은 `lecture/session-rag`입니다. 두 브랜치에 추가 커밋이 없고 머지 후에도 실습 브랜치가 그대로 남는 경우를 예로 듭니다.
+
+### PR을 열기 전과 연 직후 · ahead 2 / behind 0
+
+```mermaid
+gitGraph
+    commit id: "O"
+    branch lecture/session-rag
+    checkout lecture/session-rag
+    commit id: "A"
+    commit id: "B"
+```
+
+PR을 열면 검토가 시작됩니다. 브랜치가 가리키는 커밋은 그대로여서 실습 브랜치에만 A와 B가 있습니다.
+
+### Create a merge commit 직후 · ahead 0 / behind 1
+
+```mermaid
+gitGraph
+    commit id: "O"
+    branch lecture/session-rag
+    checkout lecture/session-rag
+    commit id: "A"
+    commit id: "B"
+    checkout main
+    merge lecture/session-rag id: "M"
+```
+
+`main`은 M을 가리킵니다. M의 부모는 O와 B여서 `main`의 이력에도 A와 B가 들어갑니다. 실습 브랜치는 B를 계속 가리키므로 `main`에만 있는 M 하나가 `behind`에 잡힙니다.
+
+| 상태 | ahead | behind |
+| --- | ---: | ---: |
+| PR을 열기 전 | 2 | 0 |
+| PR을 열고 아직 머지하지 않았을 때 | 2 | 0 |
+| 머지 커밋 M을 만들고 실습 브랜치를 그대로 뒀을 때 | 0 | 1 |
+| 이후 두 브랜치가 모두 M을 가리킬 때 | 0 | 0 |
+
+**Squash and merge**를 쓰면 `main`에 새 커밋 S가 생깁니다. 위 예시에서는 A와 B가 여전히 실습 브랜치에만 있고 S가 `main`에만 있어 `ahead 2 / behind 1`이 됩니다. [GitHub 머지 방식](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github)
+
+## 발표용 HTML 다시 만들기
+
+저장소 루트에서 실행합니다. 첫 경로는 강사용 파일이며, 공개본은 `docs/lesson/index.html`에 생성됩니다. 강사용 파일 경로는 저장소 밖으로 지정합니다.
+
+```bash
+python -B docs/lesson-deck/build_lesson.py --output ../session-rag-instructor.html
+```
+
+`lecture/session-rag`에 공개본을 푸시하면 GitHub Actions가 `docs/lesson` 폴더를 GitHub Pages에 올립니다.
