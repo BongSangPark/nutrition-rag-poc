@@ -7,13 +7,19 @@
 | 이름 | 역할 |
 | --- | --- |
 | `OPENAI_API_KEY` | OCR, 임베딩, Luna 작성, Terra 검수 |
-| `DATABASE_URL` | 앱 검색에 사용하는 Neon 풀링 연결 |
+| `DATABASE_URL` | 검색과 계정·채팅 조회 및 저장에 사용하는 Neon 풀링 연결 |
 | `DATABASE_URL_UNPOOLED` | 스키마 설치와 적재에 사용하는 Neon 직접 연결 |
 | `EVAL_MODEL` | OpenAI 검수 모델 ID. 기본값 `gpt-6.1-terra` |
 | `BGE_MIN_SCORE` | 시그모이드로 변환한 BGE 관련도 기준. 기본값 `0.25` |
 | `FASTEMBED_CACHE_PATH` | BGE 모델 캐시 폴더 |
 
-서비스 계정에 `rag_sources`와 `rag_chunks`의 조회 권한을 주고, 자료 적재 계정에는 스키마를 업데이트할 권한을 따로 부여할 수 있습니다. 변경한 환경변수를 적용하려면 Streamlit 프로세스를 재시작합니다.
+서비스 계정에는 `rag_sources`와 `rag_chunks` 조회 권한, `app_*` 테이블과 해당 ID 시퀀스에는 계정·채팅 저장에 필요한 권한을 부여합니다. 자료 적재와 스키마 변경에는 직접 연결을 사용합니다. 환경변수를 변경한 뒤에는 Streamlit 프로세스를 재시작합니다.
+
+## 계정과 로그인 세션
+
+먼저 `python -X utf8 ingest.py init`을 실행합니다. 운영자는 `python -X utf8 accounts.py student_a`로 계정을 만들고 화면에 숨겨진 프롬프트에 비밀번호를 두 번 입력합니다. 로그인은 브라우저 연결의 Streamlit 세션으로 유지합니다. 새 연결에서 다시 로그인하면 Neon의 저장된 대화를 읽습니다.
+
+로그인 시도 제한을 적용할 때 계정 이름과 Streamlit이 확인한 접속 주소를 Neon에 기록합니다. 범위별 제한은 15분 후 다시 계산됩니다. 공개 운영 환경에서는 보관 기간에 맞춰 만료된 `app_login_attempts` 행을 삭제하는 운영 절차와 개인정보 문의 창구를 정합니다.
 
 ## 새 DB 또는 변경된 자료
 

@@ -34,3 +34,34 @@ CREATE TABLE IF NOT EXISTS rag_ocr_pages (
     reviewed_text text,
     PRIMARY KEY (fingerprint, page)
 );
+
+CREATE TABLE IF NOT EXISTS app_users (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username text NOT NULL UNIQUE,
+    password_hash text NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS app_login_attempts (
+    scope text PRIMARY KEY,
+    window_started timestamptz NOT NULL,
+    attempts integer NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS app_chats (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS app_chats_owner ON app_chats (user_id, updated_at DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS app_chat_turns (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    chat_id bigint NOT NULL REFERENCES app_chats(id) ON DELETE CASCADE,
+    question text NOT NULL,
+    answer jsonb NOT NULL,
+    sources jsonb NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS app_chat_turns_chat ON app_chat_turns (chat_id, id);

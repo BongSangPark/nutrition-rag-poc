@@ -1,3 +1,4 @@
+argon2-cffi>=25,<26
 fastembed==0.10.0
 openai>=3.68,<4
 psycopg[binary]>=3.2,<4

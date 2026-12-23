@@ -119,28 +119,60 @@ class RagTest(unittest.TestCase):
         from streamlit.testing.v1 import AppTest
 
         keys = {"OPENAI_API_KEY": "test", "DATABASE_URL": "test", "ANTHROPIC_API_KEY": ""}
+        history = {}
+
+        def save(user, chat, question, result, chunks):
+            if chat is None:
+                chat = len(history)
+                history[user, chat] = []
+            history[user, chat].append((question, result, chunks))
+            return chat
+
         with (
             patch.dict(os.environ, keys),
+            patch("accounts.authenticate", side_effect=lambda name, *_: {"student_a": 1, "student_b": 2}.get(name)),
+            patch("accounts.list_chats", side_effect=lambda user: [
+                (chat, turns[0][0]) for (owner, chat), turns in reversed(history.items()) if owner == user
+            ]),
+            patch("accounts.load_chat", side_effect=lambda user, chat: history[user, chat]),
+            patch("accounts.save_turn", side_effect=save),
             patch("store.retrieve", return_value=CHUNKS) as search,
             patch("rag.answer_question", return_value=SimpleNamespace(
                 status="partial", sentences=self.draft.sentences[:1])),
         ):
             page = AppTest.from_file("app.py").run()
+            self.assertFalse(page.chat_input)
+            page.text_input[0].set_value("student_a")
+            page.text_input[1].set_value("test password")
+            page.button[0].click().run()
             page.chat_input[0].set_value("달걀 단백질").run()
             self.assertFalse(page.exception)
-            self.assertEqual(len(page.expander), 1)
-            self.assertIn("식품성분 DB", page.expander[0].label)
+            self.assertEqual(len(page.main.expander), 1)
+            self.assertIn("식품성분 DB", page.main.expander[0].label)
             self.assertNotIn("출처에 없는 주장", "\n".join(item.value for item in page.text))
-            self.assertEqual([button.label for button in page.sidebar.button], ["새 채팅", "달걀 단백질"])
+            self.assertEqual([button.label for button in page.sidebar.button], ["로그아웃", "새 채팅", "달걀 단백질"])
             page.chat_input[0].set_value("기준량이 얼마야?").run()
             self.assertEqual(len(page.chat_message), 4)
             page.sidebar.button(key="new_chat").click().run()
             self.assertFalse(page.chat_message)
             page.chat_input[0].set_value("메밀묵 성분").run()
             self.assertEqual([button.label for button in page.sidebar.button],
-                             ["새 채팅", "메밀묵 성분", "달걀 단백질"])
+                             ["로그아웃", "새 채팅", "메밀묵 성분", "달걀 단백질"])
             page.sidebar.button(key="open_chat_0").click().run()
             self.assertFalse(page.exception)
+            self.assertEqual(len(page.chat_message), 4)
+            page.sidebar.button(key="logout").click().run()
+            self.assertFalse(page.chat_message)
+            page.text_input[0].set_value("student_b")
+            page.text_input[1].set_value("test password")
+            page.button[0].click().run()
+            self.assertFalse(page.chat_message)
+            self.assertEqual([button.label for button in page.sidebar.button], ["로그아웃", "새 채팅"])
+            page.sidebar.button(key="logout").click().run()
+            page.text_input[0].set_value("student_a")
+            page.text_input[1].set_value("test password")
+            page.button[0].click().run()
+            page.sidebar.button(key="open_chat_0").click().run()
             self.assertEqual(len(page.chat_message), 4)
             self.assertEqual(search.call_count, 3)
 

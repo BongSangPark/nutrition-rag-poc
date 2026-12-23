@@ -6,7 +6,7 @@
 
 ## 오늘의 강의 · 세션 로그인과 원문 조회
 
-아이디·비밀번호로 로그인한 뒤 서버 세션에서 사용자를 구분하고, Neon에서 해당 사용자의 대화를 가져옵니다. 질문 벡터로 가까운 청크의 ID를 찾은 뒤 그 ID의 원문과 출처로 답변합니다. 로그인과 계정별 영구 저장은 실습 설계 단계입니다.
+아이디·비밀번호로 로그인하면 Streamlit 서버 세션에 사용자 ID가 생깁니다. 앱은 해당 사용자의 대화만 Neon에서 읽습니다. 질문 벡터로 가까운 청크를 찾고, 그 행의 원문과 출처를 답변에 사용합니다.
 
 ```mermaid
 flowchart LR
@@ -52,10 +52,12 @@ python -m pip install -r requirements-ingest.txt
 python -X utf8 collect.py
 python -X utf8 ingest.py init
 python -X utf8 ingest.py load
+python -X utf8 accounts.py student_a
+python -X utf8 accounts.py student_b
 python -m streamlit run app.py
 ```
 
-`ingest.py init`과 `load`는 새 DB를 준비하거나 원본을 갱신할 때 사용합니다. 자료가 이미 적재돼 있으면 앱만 띄울 수 있습니다. 정확한 환경변수, 데이터 갱신, OCR 검수 방법은 [운영 안내](docs/operations.md)에 있습니다.
+`ingest.py init`은 기존 DB에도 로그인과 채팅 테이블을 추가합니다. 공공데이터가 이미 적재되어 있으면 `collect.py`와 `ingest.py load`를 건너뜁니다. 운영자가 `accounts.py`로 실습 계정을 만들고, 비밀번호는 프롬프트에 입력합니다. 정확한 환경변수와 운영 절차는 [운영 안내](docs/operations.md)에 있습니다.
 
 ## 문서
 

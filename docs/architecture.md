@@ -55,6 +55,6 @@ flowchart TD
 | `collect.py`, `ingest.py` | 자료 수집, 변환, OCR 검수, 임베딩 적재 |
 | `schema.sql` | 출처·청크·OCR 테이블과 검색 확장 |
 
-별도의 계정이나 채팅 저장 테이블 없이 Streamlit 세션이 대화를 유지합니다. 각 질문은 화면에서 같은 대화로 묶이며 검색 파이프라인에는 해당 질문을 전달합니다.
+Streamlit 세션은 로그인한 사용자와 화면에서 선택한 대화를 기억합니다. Neon의 `app_users`, `app_chats`, `app_chat_turns`는 계정과 대화 기록을 보관합니다. 검색 파이프라인에는 현재 질문을 전달합니다.
 
 [오늘의 강의 아키텍처](session-rag-lesson.md)에서 세션 로그인, 사용자별 대화 저장, 청크 ID를 통한 원문 조회의 전체 흐름을 확인할 수 있습니다.
