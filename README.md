@@ -1,77 +1,49 @@
-# 영양·건강 공공데이터 RAG
+# 영양 자료실
 
-식품 성분과 식생활 질문에 대해 한국 공공데이터에서 근거를 찾고, 답변과 원본 자료를 함께 보여주는 Streamlit PoC입니다.
+Streamlit에서 식품명이나 식생활 지침을 질문하면 공개된 국내 영양 자료 3종에서 관련 원문을 찾습니다. 검색 근거가 없는 질문에는 답변 모델을 호출하지 않습니다.
 
-![영양·건강 자료 검색 데스크톱 화면](docs/images/chat-desktop.png)
+## 어떤 자료를 검색하나요?
 
-## 오늘의 강의 · 세션 로그인과 원문 조회
-
-아이디·비밀번호로 로그인하면 Streamlit 서버 세션에 사용자 ID가 생깁니다. 앱은 해당 사용자의 대화만 Neon에서 읽습니다. 질문 벡터로 가까운 청크를 찾고, 그 행의 원문과 출처를 답변에 사용합니다.
-
-```mermaid
-flowchart LR
-    L["아이디·비밀번호"] --> S["Streamlit 로그인 세션 · 사용자 ID"]
-    S <-->|"내 대화 조회·저장"| H[("Neon · 대화 기록")]
-    S --> Q["질문"]
-    Q --> V["질문 벡터로 유사한 청크 검색"]
-    V --> I["후보 청크 ID"]
-    I --> B["Neon에서 청크 원문·출처 읽기"]
-    B --> A["근거 검수 · 답변과 출처"]
-```
-
-[전체 Mermaid, 테이블 캡처, SQL 실습](docs/session-rag-lesson.md)
-
-
-## 주요 흐름
-
-- **문서 준비** — 공식 공개자료를 내려받아 청크로 나누고, 스캔 PDF와 이미지는 OpenAI SDK로 OCR합니다.
-- **검색** — Neon PostgreSQL에서 키워드와 의미 검색을 수행합니다. RRF로 순위를 합치고 다국어 BGE로 재정렬합니다.
-- **작성·검수** — GPT‑6 Luna가 자료를 인용하고 GPT‑6.1 Terra가 문장별 근거와 수치·단위를 확인합니다. 근거가 검색된 경우에만 두 답변 모델을 호출합니다.
-- **화면** — 왼쪽의 새 채팅과 대화 목록으로 대화를 전환합니다. 대화 기록은 브라우저 연결 세션에 유지됩니다.
-
-```mermaid
-flowchart LR
-    A["공식 공개자료"] --> B["파싱 · OCR · 청크 · 임베딩"]
-    B --> N[("Neon PostgreSQL")]
-    U["Streamlit 채팅"] --> S["키워드 + 의미 검색"]
-    N --> S
-    S --> R["RRF · BGE 리랭크"]
-    R --> G{"관련 청크"}
-    G -->|"있음"| L["Luna 작성 · Terra 검수"]
-    G -->|"없음"| X["자료 부족 안내"]
-    L --> Y["근거가 확인된 답변과 출처"]
-```
-
-## 로컬 실행
-
-Python 3.11 이상과 Neon PostgreSQL을 사용합니다. `.env.example`을 복사해 실제 환경변수를 설정한 뒤 프로젝트 폴더에서 실행합니다.
-
-```powershell
-Copy-Item .env.example .env
-python -m pip install -r requirements-ingest.txt
-python -X utf8 collect.py
-python -X utf8 ingest.py init
-python -X utf8 ingest.py load
-python -X utf8 accounts.py student_a
-python -X utf8 accounts.py student_b
-python -m streamlit run app.py
-```
-
-`ingest.py init`은 기존 DB에도 로그인과 채팅 테이블을 추가합니다. 공공데이터가 이미 적재되어 있으면 `collect.py`와 `ingest.py load`를 건너뜁니다. 운영자가 `accounts.py`로 실습 계정을 만들고, 비밀번호는 프롬프트에 입력합니다. 정확한 환경변수와 운영 절차는 [운영 안내](docs/operations.md)에 있습니다.
-
-## 문서
-
-| 문서 | 내용 |
+| 자료 | 원문 위치 |
 | --- | --- |
-| [아키텍처](docs/architecture.md) | 적재, Neon 검색, RRF·BGE, 모델 평가 흐름 |
-| [데이터와 출처](docs/data-sources.md) | 공공데이터 원본, 이용조건, 수치 보존 |
-| [운영 안내](docs/operations.md) | 로컬 실행, 환경변수, OCR 검수, 테스트 |
-| [화면 안내](docs/ui.md) | 대화 목록, 실제 답변·출처, 모바일 화면 |
+| [농촌진흥청 국가표준식품성분 DB 10.4](https://www.nics.go.kr/food/kfi/notice/view?bbsSnn=41) | 엑셀 식품별 행과 영양소 묶음 |
+| [한국인을 위한 식생활지침](https://www.korea.kr/news/policyNewsView.do?newsId=148886239) | 정책브리핑 본문 |
+| [2025 한국인 영양소 섭취기준 개정](https://www.korea.kr/briefing/pressReleaseView.do?newsId=156737581) | 보건복지부 보도자료 PDF의 페이지 |
 
-## 검증
+식품명, 조리 상태, 기준량, 단위와 출처를 확인할 수 있습니다. [자료 이용 조건과 수집 방법](docs/data-sources.md)
+
+## 이 PC에서 실행
+
+복습 폴더에서 `start-nutrition.cmd`를 실행합니다. 로컬 PostgreSQL이 꺼져 있으면 먼저 시작합니다. [영양 자료실](http://127.0.0.1:8501)은 이 PC에서만 사용합니다.
+
+- 로그인 후 왼쪽의 **새 채팅**에서 질문합니다. **채팅 목록**에서는 본인 대화만 제목으로 검색하고 다시 열 수 있습니다.
+- 이 PC에 등록한 실습 계정은 `user1`과 `user2`입니다. 최초 비밀번호는 설치한 Windows 사용자 계정에서 복습 폴더의 `show-nutrition-logins.cmd`로 확인하세요.
+- 계정별 채팅 권한과 사용자 테이블은 [운영 안내](docs/operations.md#사용자별-권한)에 정리했습니다.
+- 프로젝트 `.env`의 `AI_KEYS_FILE`은 공용 설정 파일을 가리킵니다. OpenAI와 Anthropic 키만 읽고 DB는 프로젝트 설정을 사용합니다. 키를 바꾸면 앱을 다시 시작하세요.
+
+## 답변 경로
+
+1. PostgreSQL의 키워드 검색과 다국어 E5의 코사인 유사도 검색을 수행합니다.
+2. RRF로 합친 후보를 BGE로 재정렬합니다. 기준을 통과한 청크가 없으면 관련 자료가 없다고 안내합니다.
+3. GPT가 문장별로 근거 ID를 지정하고 Claude가 질문 관련성, 근거 원문과 수치를 평가합니다.
+4. 모든 문장이 검증되고 80점 이상이면 출처와 함께 표시합니다. 검수 실패나 API 오류 시 초안은 공개하지 않습니다.
+
+## 개발 환경
+
+Python 3.11 이상과 pgvector 및 pg_trgm을 설치한 PostgreSQL이 필요합니다. 프로젝트 루트의 PowerShell에서 실행하세요. 최초 실행 시 E5와 BGE 모델을 내려받습니다.
 
 ```powershell
-python -X utf8 -m unittest -v
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-ingest.txt
+# 최초 설정 시에만 .env.example을 .env로 복사한 후 DB 주소와 키를 지정합니다.
+.\.venv\Scripts\python.exe -X utf8 ingest.py init
+.\.venv\Scripts\python.exe -X utf8 collect.py
+.\.venv\Scripts\python.exe -X utf8 ingest.py load
+# 새 DB에서만 최초 계정을 등록하고 비밀번호를 설정합니다.
+.\.venv\Scripts\python.exe -X utf8 accounts.py user1
+.\.venv\Scripts\python.exe -X utf8 -m streamlit run app.py --server.address=127.0.0.1 --server.port=8501
 ```
 
-자동 테스트는 대화 전환, RRF, 기준 미달 시 답변 모델 호출 생략, 평가 상한, 출처 유효성 등을 확인합니다. Neon에 공공데이터 3건에서 나온 9,082개 청크를 적재했고, 로컬 Streamlit에서 메밀묵 질문에 답변과 원문 출처가 표시되는 것을 확인했습니다.
+이미 적재를 마친 DB는 초기화·수집·적재를 반복할 필요가 없습니다. `python -X utf8 -m unittest -v`로 API 과금 없이 검증할 수 있습니다.
+
+[검색과 평가 구조](docs/architecture.md) · [환경 설정과 OCR 검수](docs/operations.md) · [Streamlit 사용법](docs/ui.md) · [기존 강의 자료](docs/session-rag-lesson.md)

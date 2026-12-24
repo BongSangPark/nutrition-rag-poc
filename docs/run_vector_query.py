@@ -1,12 +1,9 @@
-"""Run the lecture's two Neon queries with a live OpenAI question embedding."""
+"""Query PostgreSQL with the same local E5 embedding as the app (python -m docs.run_vector_query)."""
 
 import argparse
-from pathlib import Path
 
-from dotenv import load_dotenv
-from openai import RateLimitError
-
-from rag import DIMENSIONS, embed
+from retrieval_models import DIMENSIONS, embed
+from settings import load_settings
 from store import connect
 
 
@@ -14,14 +11,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("question", help="Question to embed and search")
     args = parser.parse_args()
-    load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig", interpolate=False)
-
-    try:
-        vector = embed([args.question])[0]
-    except RateLimitError as exc:
-        if exc.code in {"credit_balance_exhausted", "insufficient_quota"}:
-            parser.exit(1, "OpenAI credits exhausted. No question embedding or vector search was performed.\n")
-        raise
+    load_settings()
+    vector = embed([args.question], query=True)[0]
 
     print(f"질문: {args.question} · 벡터 차원: {DIMENSIONS}")
     with connect("DATABASE_URL") as db:
